@@ -4,17 +4,34 @@
 
   // Awalan ID PeerJS. PIN 6 digit ditambahkan di belakangnya.
   C.PEER_PREFIX = "kuis-ipa7-socionest-";
-  // Server STUN/TURN publik untuk membantu koneksi antarjaringan (wifi sekolah ↔ data seluler).
+  // Server STUN publik. Server TURN (Metered) ditambahkan oleh C.loadIce() jika diisi di turn-config.js.
   C.PEER_OPTS = {
     debug: 1,
     config: {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
+        { urls: "stun:stun.relay.metered.ca:80" }
       ]
     }
+  };
+  C.turnStatus = "off"; // off | ok | fail
+  let icePromise = null;
+  C.loadIce = function () {
+    if (icePromise) return icePromise;
+    const cfg = window.TURN_CONFIG || {};
+    if (!cfg.appName || !cfg.apiKey) return (icePromise = Promise.resolve(C.PEER_OPTS));
+    const url = `https://${encodeURIComponent(cfg.appName)}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(cfg.apiKey)}`;
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 6000);
+    icePromise = fetch(url, { signal: ctrl.signal })
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(list => {
+        if (!Array.isArray(list) || !list.length) throw new Error("kosong");
+        C.PEER_OPTS.config.iceServers = list; C.turnStatus = "ok";
+        return C.PEER_OPTS;
+      })
+      .catch(e => { console.warn("TURN Metered gagal dimuat:", e); C.turnStatus = "fail"; return C.PEER_OPTS; })
+      .finally(() => clearTimeout(to));
+    return icePromise;
   };
 
   C.AVATARS = ["🦊", "🐼", "🐯", "🐸", "🐵", "🦁", "🐨", "🐙", "🦄", "🐧", "🐢", "🦉", "🐬", "🦖", "🐝", "🐞", "🐳", "🦜", "🐹", "🦩"];

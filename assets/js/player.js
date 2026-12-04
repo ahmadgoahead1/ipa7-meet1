@@ -56,6 +56,7 @@
     };
     if (S.peer && !S.peer.destroyed && S.peer.open) return go();
     if (S.peer) { try { S.peer.destroy(); } catch (e) {} }
+    K.loadIce().then(() => {
     S.peer = new Peer(K.PEER_OPTS);
     S.peer.on("open", go);
     S.peer.on("error", e => {
@@ -64,6 +65,7 @@
       else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) retryOrFail("Gagal terhubung ke server. Periksa internet.");
     });
     S.peer.on("disconnected", () => { if (!S.peer.destroyed) setTimeout(() => S.peer && !S.peer.destroyed && S.peer.reconnect(), 1000); });
+    });
   }
   function retryOrFail(msg) {
     clearTimeout(S.connectTimeout);

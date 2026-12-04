@@ -57,7 +57,7 @@
     try { peer = new Peer(K.PEER_PREFIX + pin, K.PEER_OPTS); }
     catch (e) { setStatus("err", "PeerJS gagal dimuat. Periksa koneksi internet, atau pakai Mode Tim."); return; }
     S.peer = peer;
-    peer.on("open", () => { retryCount = 0; setStatus("ok", "● Siap! Siswa sudah bisa bergabung."); updateStartBtn(); });
+    peer.on("open", () => { retryCount = 0; setStatus("ok", "● Siap! Siswa sudah bisa bergabung." + ({ ok: " (TURN aktif ✓)", fail: " (TURN gagal dimuat, cek turn-config.js)" }[K.turnStatus] || "")); updateStartBtn(); });
     peer.on("connection", conn => {
       conn.on("data", msg => onData(conn, msg));
       conn.on("close", () => onClose(conn));
@@ -79,7 +79,7 @@
       }
     });
   }
-  startPeer(sessionStorage.getItem("kuis-pin-" + game.id) || newPin());
+  K.loadIce().then(() => startPeer(sessionStorage.getItem("kuis-pin-" + game.id) || newPin()));
 
   function send(p, msg) { if (p.conn && p.conn.open) { try { p.conn.send(msg); } catch (e) {} } }
   function broadcast(msg) { S.players.forEach(p => send(p, msg)); }
@@ -232,6 +232,7 @@
     $("#q-img").innerHTML = img ? ART.img[q.img]() : "";
     renderOpts(q);
     $("#ans-n").textContent = "0";
+    $("#answers-count span").textContent = "jawaban";
     $("#answers-count").style.display = S.teamMode ? "none" : "";
     $("#btn-next").style.display = S.teamMode ? "" : "none";
     $("#btn-next").textContent = "Tampilkan jawaban ▶";
